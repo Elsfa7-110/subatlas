@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SubAtlas — every subdomain, the whole picture</title>
+<meta name="description" content="Open-source subdomain intelligence. Query 15 passive sources, then resolve DNS, HTTP and TLS for every host. Free, no account required.">
+<meta name="theme-color" content="#06070b">
+<meta property="og:title" content="SubAtlas — subdomain intelligence">
+<meta property="og:description" content="15 passive sources merged, then live DNS, HTTP and TLS enrichment. Open source, self-hostable, free.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="bg-glow glow-a" aria-hidden="true"></div>
+<div class="bg-glow glow-b" aria-hidden="true"></div>
+
+<header class="nav">
+  <a class="brand" href="/" data-link>
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="16" r="12.5" stroke="currentColor" stroke-width="1.4" fill="none" opacity=".55"/>
+      <path d="M3.5 16h25M16 3.5c4.4 4.2 4.4 20.8 0 25M16 3.5c-4.4 4.2-4.4 20.8 0 25" stroke="currentColor" stroke-width="1.1" fill="none" opacity=".3"/>
+      <circle cx="16" cy="16" r="3.1" fill="currentColor"/>
+      <circle cx="25.6" cy="9.4" r="1.7" fill="currentColor" opacity=".8"/>
+      <circle cx="7.2" cy="22.8" r="1.7" fill="currentColor" opacity=".8"/>
+    </svg>
+    <span class="brand-name">subatlas</span>
+    <span class="brand-tag">beta</span>
+  </a>
+  <nav class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#sources">Sources</a>
+    <a href="#api">API</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <div class="nav-right">
+    <a class="icon-btn" id="gh-link" href="https://github.com/Elsfa7-110/subatlas" target="_blank" rel="noopener" aria-label="GitHub repository">
+      <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+    </a>
+    <a class="btn btn-sm" href="#top">Run a scan</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ------------------------------------------------------------- hero -->
+  <section class="hero">
+    <div class="eyebrow"><span class="live-dot"></span> OPEN-SOURCE SUBDOMAIN INTELLIGENCE</div>
+    <h1>Every subdomain.<br><span class="grad">The whole picture.</span></h1>
+    <p class="lede">
+      Fifteen passive sources, merged and deduplicated. Then live DNS, HTTP and TLS for every host —
+      status, title, server, stack, CDN and certificate. No account. No API key.
+    </p>
+
+    <form class="search" id="search-form" autocomplete="off">
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input id="q" name="q" placeholder="example.com" aria-label="Root domain" spellcheck="false" maxlength="253">
+      <button class="btn" type="submit" id="scan-btn"><span>Scan</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </form>
+
+    <div class="examples">
+      <span>Try</span>
+      <button data-domain="github.com">github.com</button>
+      <button data-domain="tesla.com">tesla.com</button>
+      <button data-domain="shopify.com">shopify.com</button>
+      <button data-domain="mozilla.org">mozilla.org</button>
+    </div>
+
+    <div class="hero-split">
+      <div class="terminal" aria-label="Example API request">
+        <div class="term-bar"><i></i><i></i><i></i><span>terminal</span></div>
+        <pre><code><span class="c-dim">$</span> curl -s <span class="c-str">"<span id="term-origin">https://subatlas.local</span>/api/domain/tesla.com"</span> \
+    | jq <span class="c-str">'.rows[] | {host, status_code, title}'</span>
+
+{
+  <span class="c-key">"host"</span>: <span class="c-str">"api.tesla.com"</span>,
+  <span class="c-key">"status_code"</span>: <span class="c-num">200</span>,
+  <span class="c-key">"title"</span>: <span class="c-str">"Tesla API"</span>
+}</code></pre>
+      </div>
+      <div class="hero-facts">
+        <div class="fact"><b>15</b><span>passive sources per scan</span></div>
+        <div class="fact"><b>4</b><span>enrichment layers: DNS, HTTP, TLS, CDN</span></div>
+        <div class="fact"><b id="fact-subs">0</b><span>subdomains in this instance</span></div>
+        <div class="fact"><b>0</b><span>API keys required</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------- results -->
+  <section class="results-wrap" id="results-wrap" hidden>
+    <div class="panel" id="results">
+      <div class="panel-head">
+        <div class="panel-title">
+          <h2 id="r-domain">—</h2>
+          <span class="badge" id="r-badge">loading</span>
+        </div>
+        <div class="panel-actions">
+          <div class="export">
+            <a id="ex-csv" class="btn btn-ghost btn-xs" href="#">CSV</a>
+            <a id="ex-json" class="btn btn-ghost btn-xs" href="#">JSON</a>
+            <a id="ex-txt" class="btn btn-ghost btn-xs" href="#">TXT</a>
+          </div>
+          <button class="btn btn-ghost btn-xs" id="rescan">Rescan</button>
+          <button class="btn btn-ghost btn-xs" id="close-results" aria-label="Close results">✕</button>
+        </div>
+      </div>
+
+      <div class="scan-progress" id="progress">
+        <div class="scan-top">
+          <span class="scan-phase" id="phase">Querying passive sources…</span>
+          <span class="scan-count" id="prog-count"></span>
+        </div>
+        <div class="bar"><span id="bar-fill"></span></div>
+        <div class="source-chips" id="source-chips"></div>
+      </div>
+
+      <div class="stats-grid" id="r-stats"></div>
+
+      <div class="toolbar">
+        <div class="filter">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <input id="filter" placeholder="Filter hosts, titles, IPs…" aria-label="Filter results">
+        </div>
+        <label class="switch"><input type="checkbox" id="live-only"><span class="track"></span>Live only</label>
+        <select id="sort" aria-label="Sort results">
+          <option value="status">Live first</option>
+          <option value="host">Host A→Z</option>
+          <option value="newest">Newest discovered</option>
+          <option value="tls">Certificate expiry</option>
+        </select>
+        <span class="result-count" id="result-count"></span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="grid" id="tbl">
+          <thead>
+            <tr>
+              <th>Host</th><th>Address</th><th>Status</th><th class="col-title">Title</th>
+              <th class="col-server">Server</th><th class="col-cdn">CDN</th><th class="col-tls">TLS</th><th class="num" title="Number of passive sources reporting this host">#</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>
+          <div class="empty-mark">∅</div>
+          <p id="empty-text">No hosts match this filter.</p>
+        </div>
+      </div>
+
+      <div class="pager" id="pager">
+        <button class="btn btn-ghost btn-xs" id="prev">← Prev</button>
+        <span id="page-info">1 / 1</span>
+        <button class="btn btn-ghost btn-xs" id="next">Next →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- --------------------------------------------------------- features -->
+  <section class="section" id="features">
+    <div class="section-head">
+      <span class="kicker">Why this exists</span>
+      <h2>Finding names is easy.<br><span class="grad">Evidence is the hard part.</span></h2>
+      <p>Most tools stop at a list. SubAtlas follows every host to its address, its page and its certificate — then keeps the history.</p>
+    </div>
+    <div class="cards">
+      <article class="card">
+        <div class="card-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3Z"/><path d="m3 12.5 9 4.5 9-4.5"/><path d="m3 17 9 4.5 9-4.5" opacity=".5"/></svg></div>
+        <h3>15 sources, one query</h3>
+        <p>Certificate Transparency, passive DNS, urlscan, Wayback, Common Crawl, RapidDNS, Anubis and more — merged with per-host provenance.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 12h4c2 0 2-6 6-6M7 12h4c2 0 2 6 6 6"/></svg></div>
+        <h3>Resolution, not guesswork</h3>
+        <p>A, AAAA and CNAME records for every host. Wildcards and dead entries become visible instead of inflating your count.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M6.5 6.2h.01M8.7 6.2h.01"/></svg></div>
+        <h3>HTTP fingerprint</h3>
+        <p>Status code, final URL after redirects, page title, server header and detected stack — WordPress, Next.js, Shopify, Rails.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg></div>
+        <h3>Certificates &amp; CDN</h3>
+        <p>TLS issuer, expiry and validity per host, plus CDN attribution so you know what sits in front of the origin.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 5 6v5.5c0 4.2 2.9 7.6 7 9.5 4.1-1.9 7-5.3 7-9.5V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <h3>Safe by default</h3>
+        <p>Private, loopback and link-local address space is never probed. Scans are rate limited per client and expire from cache.</p>
+      </article>
+      <article class="card">
+        <div class="card-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+        <h3>Yours to keep</h3>
+        <p>CSV, JSON and plain-text export. A documented REST API. MIT licensed, self-hostable in one container.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------- pipeline -->
+  <section class="section">
+    <div class="section-head">
+      <span class="kicker">How it works</span>
+      <h2>Three stages, <span class="grad">no magic.</span></h2>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="step-n">01</span><h3>Collect</h3><p>Every passive source is queried in parallel with its own timeout. Failures are isolated and reported per source, never fatal.</p></div>
+      <div class="step"><span class="step-n">02</span><h3>Resolve &amp; probe</h3><p>Hosts are ranked by source corroboration, then resolved and probed concurrently inside a time budget. Internal addresses are skipped.</p></div>
+      <div class="step"><span class="step-n">03</span><h3>Store</h3><p>Results are merged into SQLite with first-seen and last-seen timestamps, so repeat scans show what changed rather than starting over.</p></div>
+    </div>
+  </section>
+
+  <!-- ----------------------------------------------------------- sources -->
+  <section class="section" id="sources">
+    <div class="section-head">
+      <span class="kicker">Data sources</span>
+      <h2>Public data, <span class="grad">credited per host.</span></h2>
+      <p id="sources-note">Each row in the table records exactly which sources reported it.</p>
+    </div>
+    <div class="source-grid" id="source-grid"></div>
+  </section>
+
+  <!-- --------------------------------------------------------------- api -->
+  <section class="section" id="api">
+    <div class="section-head">
+      <span class="kicker">API</span>
+      <h2>One endpoint. <span class="grad">Real records.</span></h2>
+      <p>Public JSON, no key required. Generate a key with the CLI when you need higher limits.</p>
+    </div>
+    <div class="api-grid">
+      <div class="endpoint"><span class="verb post">POST</span><code>/api/scan</code><p>Queue a scan. Returns a job id, or the cached result when fresh.</p></div>
+      <div class="endpoint"><span class="verb get">GET</span><code>/api/domain/{domain}</code><p>Paged hosts with DNS, HTTP, TLS and provenance. Filter with <em>q</em> and <em>live</em>.</p></div>
+      <div class="endpoint"><span class="verb get">GET</span><code>/api/jobs/{id}</code><p>Live progress: sources settled, hosts found, enrichment done.</p></div>
+      <div class="endpoint"><span class="verb get">GET</span><code>/api/export/{domain}.csv</code><p>Full export as CSV, JSON or TXT. Same data, no pagination.</p></div>
+    </div>
+    <div class="api-foot">
+      <a class="btn btn-ghost" href="/api/docs" target="_blank" rel="noopener">OpenAPI reference ↗</a>
+      <span class="mono dim">GET /api/health · GET /api/stats · GET /api/sources</span>
+    </div>
+  </section>
+
+  <!-- --------------------------------------------------------------- faq -->
+  <section class="section" id="faq">
+    <div class="section-head">
+      <span class="kicker">FAQ</span>
+      <h2>Questions, <span class="grad">answered.</span></h2>
+    </div>
+    <div class="faq">
+      <details open><summary>Where does the data come from?</summary><p>Certificate Transparency logs, passive DNS providers, web archives and public scan indexes — all sources listed above. Nothing is brute-forced, so results reflect what has already been published.</p></details>
+      <details><summary>Is this legal to use?</summary><p>Querying public CT and OSINT indexes is passive reconnaissance. Only test domains you are authorised to test, and follow the scope rules of any program you work under.</p></details>
+      <details><summary>How fresh is it?</summary><p>Cached results are served for six hours, then a rescan refreshes them. Every host keeps a first-seen and last-seen date, so you can tell what is new since your last run.</p></details>
+      <details><summary>Why do some hosts show no status?</summary><p>They resolved passively but no longer answer on 80/443 — dead, filtered, or internal-only. They are kept in the list, marked as unresolved, instead of being silently dropped.</p></details>
+      <details><summary>Can I run my own instance?</summary><p>Yes. It is a single Python service with a SQLite file. <span class="mono">docker compose up</span>, or <span class="mono">subatlas serve</span>. Bulk-index with <span class="mono">subatlas index seeds.txt</span>.</p></details>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="foot-left">
+    <span class="brand-name">subatlas</span>
+    <span class="dim">— open subdomain intelligence, MIT licensed.</span>
+  </div>
+  <div class="foot-right">
+    <span class="dim">Built by <a href="https://github.com/Elsfa7-110" target="_blank" rel="noopener">Ahmed Salah</a></span>
+    <a href="https://github.com/Elsfa7-110/subatlas" target="_blank" rel="noopener">GitHub</a>
+    <a href="/api/docs" target="_blank" rel="noopener">API</a>
+  </div>
+</footer>
+
+<!-- --------------------------------------------------------------- drawer -->
+<div class="drawer-backdrop" id="backdrop" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Host details">
+  <div class="drawer-head">
+    <span class="mono small dim">HOST PROFILE</span>
+    <button class="icon-btn" id="drawer-close" aria-label="Close">✕</button>
+  </div>
+  <h3 id="d-host">—</h3>
+  <div class="drawer-body" id="d-body"></div>
+</aside>
+
+<script src="/assets/app.js" defer></script>
+</body>
+</html>

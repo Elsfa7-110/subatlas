@@ -1,0 +1,20 @@
+services:
+  subatlas:
+    build: .
+    image: subatlas:latest
+    container_name: subatlas
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - subatlas-data:/data
+    environment:
+      # Set to 1 only when running behind a reverse proxy you control.
+      SUBATLAS_TRUST_PROXY: "0"
+      SUBATLAS_CACHE_TTL: "21600"
+      SUBATLAS_MAX_ENRICH: "400"
+      SUBATLAS_RATE_LIMIT: "120"
+      SUBATLAS_SCAN_LIMIT: "30"
+
+volumes:
+  subatlas-data:
