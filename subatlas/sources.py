@@ -1,21 +1,34 @@
-"""Passive collection layer: wraps the vendored SefoFinder engine with progress events."""
+"""Passive collection layer: the vendored engine plus SubAtlas' own sources."""
 
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 
 from .config import MAX_RAW_HOSTS, SOURCE_TIMEOUT, SOURCE_WORKERS
+from .extra_sources import EXTRA_SOURCE_INFO, EXTRA_SOURCES, KEYED
 from .vendor import sefofinder_core as sf
 
-SOURCES: dict[str, Callable] = sf.SOURCES
-SOURCE_INFO = sf.SOURCE_INFO
-DEFAULT_SOURCES = list(SOURCE_INFO)
+SOURCES: dict[str, Callable] = {**sf.SOURCES, **EXTRA_SOURCES}
+SOURCE_INFO: dict[str, sf.SourceInfo] = {**sf.SOURCE_INFO, **EXTRA_SOURCE_INFO}
 
 normalize_domain = sf.normalize_domain
 in_scope = sf.in_scope
+
+
+def default_sources() -> list[str]:
+    """Every keyless source, plus the keyed ones whose free API key is configured."""
+    return [
+        name
+        for name in SOURCE_INFO
+        if name not in KEYED or os.environ.get(KEYED[name], "").strip()
+    ]
+
+
+DEFAULT_SOURCES = default_sources()
 
 
 @dataclass
@@ -40,7 +53,7 @@ def collect(
     the API can stream progress to the browser.
     """
     root = normalize_domain(root)
-    selected = list(dict.fromkeys(s.strip().lower() for s in (sources or DEFAULT_SOURCES) if s and s.strip()))
+    selected = list(dict.fromkeys(s.strip().lower() for s in (sources or default_sources()) if s and s.strip()))
     unknown = sorted(set(selected) - set(SOURCES))
     if unknown:
         raise ValueError("Unknown source(s): " + ", ".join(unknown))
@@ -88,12 +101,15 @@ def collect(
 
 
 def source_catalog() -> list[dict]:
+    active = set(default_sources())
     return [
         {
             "id": key,
             "name": info.name,
             "description": info.description,
             "auth": info.auth,
+            "keyed": key in KEYED,
+            "active": key in active,
         }
         for key, info in SOURCE_INFO.items()
     ]

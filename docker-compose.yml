@@ -15,6 +15,11 @@ services:
       SUBATLAS_MAX_ENRICH: "400"
       SUBATLAS_RATE_LIMIT: "120"
       SUBATLAS_SCAN_LIMIT: "30"
+      # Optional free-tier keys enable extra sources (see .env.example).
+      OTX_API_KEY: "${OTX_API_KEY:-}"
+      CHAOS_API_KEY: "${CHAOS_API_KEY:-}"
+      VT_API_KEY: "${VT_API_KEY:-}"
+      SHODAN_API_KEY: "${SHODAN_API_KEY:-}"
 
 volumes:
   subatlas-data:

@@ -6,10 +6,11 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-3ff0a5.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-58d5ff.svg)](https://www.python.org/)
 
-SubAtlas queries 15 public passive sources in parallel, merges and deduplicates
-the results, then enriches every host with live DNS, HTTP and TLS data. It ships
-with a JSON API, a dark web UI, CSV/JSON/TXT export and a SQLite index that grows
-as you scan.
+SubAtlas queries every keyless public passive source it knows — sixteen of them —
+in parallel, merges and deduplicates the results, then enriches every host with
+live DNS, HTTP and TLS data. Add a free API key and four more sources (Chaos, OTX,
+VirusTotal, Shodan) join the scan automatically. It ships with a JSON API, a dark
+web UI, CSV/JSON/TXT export and a SQLite index that grows as you scan.
 
 one request, every known subdomain for a root domain, with provenance.
 
@@ -21,7 +22,7 @@ one request, every known subdomain for a root domain, with provenance.
 
 | Signal | Source |
 | --- | --- |
-| Hostnames + which of 15 sources reported each one | CT logs, passive DNS, urlscan, Wayback, Common Crawl, RapidDNS, Anubis… |
+| Hostnames + which of 16+ sources reported each one | CT logs, passive DNS, urlscan, Wayback, Common Crawl, RapidDNS, Anubis… |
 | `A`, `AAAA`, `CNAME` records | live DNS resolution |
 | HTTP status, final URL after redirects, page title | live HTTPS/HTTP probe |
 | `Server` header, detected stack (WordPress, Next.js, Rails, Shopify…) | response headers + markup |
@@ -53,8 +54,23 @@ Or with Docker:
 docker compose up --build      # http://127.0.0.1:8000
 ```
 
-No API key, no signup. The free public passive sources are the default; the only
-optional key is `CERTSPOTTER_API_KEY`, which raises one source's rate limit.
+No account and no key needed: the sixteen keyless sources are queried by default.
+Four more activate automatically when their free-tier key is present:
+
+| Variable | Source | Free tier |
+| --- | --- | --- |
+| `OTX_API_KEY` | AlienVault OTX passive DNS | free account |
+| `CHAOS_API_KEY` | ProjectDiscovery Chaos dataset | free account |
+| `VT_API_KEY` | VirusTotal subdomains | 500 requests/day |
+| `SHODAN_API_KEY` | Shodan domain DNS index | limited free plan |
+
+```bash
+export CHAOS_API_KEY=... VT_API_KEY=...
+subatlas scan tesla.com        # 20 sources this time
+```
+
+`CERTSPOTTER_API_KEY` is also optional and only raises that source's rate limit.
+`subatlas sources` shows which sources are active on your instance.
 
 ### CLI
 
@@ -140,10 +156,12 @@ raised with a key from `subatlas keys create`, sent as `X-API-Key`.
 ## How it works
 
 ```
-                    ┌──────────── 15 passive sources, queried in parallel ────────────┐
+                    ┌──────────── 16 passive sources, queried in parallel ────────────┐
   root domain ──────▶ crt.sh · HackerTarget · Cert Spotter · urlscan · Wayback ·      │
                     │ Arquivo.pt · RapidDNS · Mnemonic · Common Crawl · subdomain.center│
-                    │ Anubis · DNSDumpster · Hudson Rock · crt.name · scanmalware     │
+                    │ Anubis · DNSDumpster · Hudson Rock · crt.name · scanmalware ·   │
+                    │ root-page crawl                                                 │
+                    │ + optional: OTX · Chaos · VirusTotal · Shodan                   │
                     └───────────────────────────────┬────────────────────────────────┘
                                                     │ dedupe, scope-filter, merge provenance
                                                     ▼
@@ -236,7 +254,7 @@ subatlas index seeds.txt --sleep 2
 ```bash
 pip install -e ".[dev]"
 ruff check .
-pytest              # 28 tests, no network required
+pytest              # 36 tests, no network required
 ```
 
 Layout:
@@ -273,7 +291,8 @@ upstream service have their own terms — read them before heavy use.
 - Passive-source engine vendored from [SefoFinder](https://github.com/Elsfa7-110/SefoFinder) (MIT).
 - Data from Certificate Transparency, urlscan.io, the Internet Archive, Common Crawl,
   RapidDNS, Mnemonic, AnubisDB, HackerTarget, Cert Spotter, DNSDumpster, Hudson Rock,
-  Arquivo.pt, subdomain.center, crt.name and scanmalware.com.
+  Arquivo.pt, subdomain.center, crt.name and scanmalware.com, plus optional
+  AlienVault OTX, ProjectDiscovery Chaos, VirusTotal and Shodan.
 - Built by [Ahmed Salah Abdalhfaz (Elsfa7-110)](https://github.com/Elsfa7-110).
 
 ## License

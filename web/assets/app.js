@@ -89,14 +89,18 @@
       state.sources = data.sources || [];
       $("#source-grid").innerHTML = state.sources
         .map(
-          (s) => `<div class="source-item">
+          (s) => `<div class="source-item ${s.active ? "" : "off"}">
             <b>${esc(s.name)}</b>
             <span>${esc(s.description)}</span>
-            ${s.auth && s.auth !== "No API key" ? `<span class="key">key</span>` : ""}
+            ${s.keyed ? `<span class="key${s.active ? "" : " off"}">${s.active ? "on" : "key"}</span>` : ""}
           </div>`
         )
         .join("");
-      $("#sources-note").textContent = `${state.sources.length} passive sources are queried on every scan. Each host records exactly which ones reported it.`;
+      const active = state.sources.filter((s) => s.active).length;
+      $("#fact-sources").textContent = active;
+      $("#sources-note").textContent =
+        `${active} sources are queried on every scan — ${state.sources.length} are supported. ` +
+        "Each host records exactly which ones reported it.";
     } catch {
       /* offline */
     }
@@ -279,6 +283,7 @@
     $("#prog-count").textContent = "";
     $("#bar-fill").style.width = "2%";
     $("#source-chips").innerHTML = state.sources
+      .filter((s) => s.active)
       .map((s) => `<span class="chip" data-src="${esc(s.id)}"><span class="dot"></span>${esc(s.name)}</span>`)
       .join("");
     $("#r-badge").textContent = "scanning";
@@ -329,8 +334,13 @@
     $("#prog-count").textContent = count;
 
     Object.entries(progress.events || {}).forEach(([id, evt]) => {
-      const chip = $(`#source-chips [data-src="${CSS.escape(id)}"]`);
-      if (!chip) return;
+      let chip = $(`#source-chips [data-src="${CSS.escape(id)}"]`);
+      if (!chip) {
+        chip = document.createElement("span");
+        chip.className = "chip";
+        chip.dataset.src = id;
+        $("#source-chips").appendChild(chip);
+      }
       chip.className = `chip ${evt.ok ? "ok" : "fail"}`;
       chip.innerHTML = `<span class="dot"></span>${esc(id)} <span class="n">${evt.ok ? nf.format(evt.count) : "×"}</span>`;
       chip.title = evt.ok ? `${nf.format(evt.count)} hosts from ${id}` : `${id}: ${evt.error || "failed"}`;

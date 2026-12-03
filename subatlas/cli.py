@@ -192,7 +192,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("scan", help="scan one domain now")
     p.add_argument("domain")
-    p.add_argument("--sources", nargs="*", help="source ids (default: all)")
+    p.add_argument("--sources", nargs="*", help="source ids (default: every active source)")
     p.add_argument("--no-enrich", action="store_true", help="passive only, skip DNS/HTTP/TLS")
     p.add_argument("--limit", type=int, default=40, help="rows to print")
     p.add_argument("--json", action="store_true")

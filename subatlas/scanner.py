@@ -116,7 +116,7 @@ class Scanner:
     def _run(self, job: Job, source_list: list[str] | None, do_enrich: bool) -> None:
         job.status = "running"
         job.phase = "collecting"
-        selected = source_list or sources.DEFAULT_SOURCES
+        selected = source_list or sources.default_sources()
         with job.lock:
             job.progress["sources_total"] = len(selected)
         self._publish(job, force=True)

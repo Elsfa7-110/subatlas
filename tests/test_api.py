@@ -70,7 +70,8 @@ def test_health_and_meta(client):
     assert stats["subdomains"] == 3
     assert stats["domains"] == 1
     sources = client.get("/api/sources").json()["sources"]
-    assert len(sources) >= 15
+    assert len(sources) >= 20
+    assert all("active" in item and "keyed" in item for item in sources)
     assert client.get("/api/domains").json()["domains"][0]["domain"] == "example.com"
 
 
