@@ -11,7 +11,6 @@ the results, then enriches every host with live DNS, HTTP and TLS data. It ships
 with a JSON API, a dark web UI, CSV/JSON/TXT export and a SQLite index that grows
 as you scan.
 
-It is the open-source version of what services like `subdomains.jsmon.sh` sell:
 one request, every known subdomain for a root domain, with provenance.
 
 ![SubAtlas results view](docs/screenshot.png)
