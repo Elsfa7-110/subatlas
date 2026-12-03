@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 
-from .config import MAX_HOSTS, SOURCE_TIMEOUT, SOURCE_WORKERS
+from .config import MAX_RAW_HOSTS, SOURCE_TIMEOUT, SOURCE_WORKERS
 from .vendor import sefofinder_core as sf
 
 SOURCES: dict[str, Callable] = sf.SOURCES
@@ -77,10 +77,10 @@ def collect(
             if on_event:
                 on_event(name, hosts is not None, result.per_source.get(name, 0), error, total_hosts)
 
-    if len(result.hosts) > MAX_HOSTS:
-        ranked = sorted(result.hosts.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:MAX_HOSTS]
+    if len(result.hosts) > MAX_RAW_HOSTS:
+        ranked = sorted(result.hosts.items(), key=lambda kv: (-len(kv[1]), len(kv[0]), kv[0]))[:MAX_RAW_HOSTS]
         result.hosts = dict(ranked)
-        result.errors["_truncated"] = f"kept {MAX_HOSTS} hosts with the most source corroboration"
+        result.errors["_truncated"] = f"raw host cap reached — kept the {MAX_RAW_HOSTS} most corroborated"
 
     for host in result.hosts:
         result.hosts[host] = sorted(set(result.hosts[host]))

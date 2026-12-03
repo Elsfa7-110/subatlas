@@ -172,6 +172,10 @@ Design decisions worth knowing:
 - **Private address space is never probed.** Hosts resolving to RFC1918, loopback,
   link-local or metadata addresses are stored but skipped, which closes the
   obvious SSRF hole in a service that fetches arbitrary hostnames.
+- **One noisy source cannot bury the real names.** Hosts are ranked by source
+  corroboration, then by how meaningful the label is (`www`, `api`, `admin`,
+  `staging`…), then by length. The ranking decides what is stored (cap
+  `SUBATLAS_MAX_HOSTS`) and what gets probed first.
 - **The index is yours.** One SQLite file. No external queue, no managed database.
 
 ---
@@ -232,7 +236,7 @@ subatlas index seeds.txt --sleep 2
 ```bash
 pip install -e ".[dev]"
 ruff check .
-pytest              # 27 tests, no network required
+pytest              # 28 tests, no network required
 ```
 
 Layout:

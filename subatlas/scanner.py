@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from . import enrich, sources
-from .config import MAX_ENRICH, SCAN_WORKERS, SOURCE_TIMEOUT
+from .config import MAX_ENRICH, MAX_HOSTS, SCAN_WORKERS, SOURCE_TIMEOUT
 from .store import Store
 
 # Labels that usually hide interesting services, used to prioritise enrichment.
@@ -145,15 +145,21 @@ class Scanner:
 
             job.phase = "saving"
             self._publish(job)
-            self.store.save_passive(job.domain, result.hosts, result.errors, result.ok)
+
+            # Rank once: the best hosts are what we store and enrich, so a single
+            # noisy source cannot bury real names under wildcard junk.
+            probed = self.store.enriched_hosts(job.domain)
+            ranked = sorted(
+                result.hosts.items(),
+                key=lambda kv: (kv[0] in probed, *rank_host(kv[0], kv[1], job.domain)),
+            )
+            if len(ranked) > MAX_HOSTS:
+                result.errors["_truncated"] = f"kept the {MAX_HOSTS} most meaningful of {len(ranked)} hosts"
+                ranked = ranked[:MAX_HOSTS]
+            self.store.save_passive(job.domain, dict(ranked), result.errors, result.ok)
 
             if do_enrich and result.hosts:
                 job.phase = "enriching"
-                probed = self.store.enriched_hosts(job.domain)
-                ranked = sorted(
-                    result.hosts.items(),
-                    key=lambda kv: (kv[0] in probed, *rank_host(kv[0], kv[1], job.domain)),
-                )
                 targets = [host for host, _ in ranked[:MAX_ENRICH]]
                 with job.lock:
                     job.progress["enrich_total"] = len(targets)
@@ -182,7 +188,8 @@ class Scanner:
             except Exception:  # noqa: BLE001 - apex records are a bonus
                 pass
 
-            status = "partial" if result.errors else "ok"
+            real_errors = {key: value for key, value in result.errors.items() if not key.startswith("_")}
+            status = "partial" if real_errors else "ok"
             self.store.finish_scan(job.domain, status, result.errors, result.ok)
 
             with job.lock:

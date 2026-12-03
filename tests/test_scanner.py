@@ -118,3 +118,31 @@ def test_scanner_reports_total_source_failure(tmp_path, monkeypatch):
     scan.pool.shutdown(wait=True)
     assert snapshot["status"] == "error"
     assert "Every passive source failed" in snapshot["error"]
+
+
+def test_truncation_keeps_meaningful_hosts(tmp_path, monkeypatch):
+    hosts = {f"{index}.example.com": ["noisy"] for index in range(20)}
+    hosts["www.example.com"] = ["noisy"]
+    hosts["api.example.com"] = ["noisy", "second"]
+
+    monkeypatch.setattr(
+        scanner_module.sources,
+        "collect",
+        lambda root, **kwargs: sources.CollectResult(hosts=dict(hosts), ok=["noisy", "second"], errors={}),
+    )
+    monkeypatch.setattr(scanner_module.enrich, "enrich_many", lambda hosts, on_progress=None, deadline=None: [])
+    monkeypatch.setattr(scanner_module.enrich, "apex_records", lambda root: {})
+    monkeypatch.setattr(scanner_module, "MAX_HOSTS", 5)
+
+    store = Store(tmp_path / "trunc.db")
+    scan = Scanner(store)
+    snapshot = scan.scan_sync("example.com")
+    scan.pool.shutdown(wait=True)
+
+    assert snapshot["status"] == "done"  # internal notes must not degrade the status
+    rows, total = store.list_subdomains("example.com")
+    assert total == 5
+    kept = {row["host"] for row in rows}
+    assert {"www.example.com", "api.example.com"} <= kept
+    assert "19.example.com" not in kept
+    assert "_truncated" in store.get_domain("example.com")["source_errors"]

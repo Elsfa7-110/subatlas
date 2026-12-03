@@ -40,6 +40,8 @@ SOURCE_WORKERS = _int("SUBATLAS_SOURCE_WORKERS", 6)
 MAX_ENRICH = _int("SUBATLAS_MAX_ENRICH", 400)
 # Upper bound on hosts kept per scan (protects the store from wildcard explosions).
 MAX_HOSTS = _int("SUBATLAS_MAX_HOSTS", 20000)
+# Absolute cap on raw hosts held in memory before ranking (protects against wildcard floods).
+MAX_RAW_HOSTS = _int("SUBATLAS_MAX_RAW_HOSTS", 120000)
 # Enrichment network budgets (seconds).
 DNS_WORKERS = _int("SUBATLAS_DNS_WORKERS", 32)
 HTTP_WORKERS = _int("SUBATLAS_HTTP_WORKERS", 24)
