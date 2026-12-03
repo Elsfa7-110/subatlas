@@ -86,19 +86,22 @@ def query_crawl(root: str, timeout: float = 20.0, deadline: float | None = None)
 def query_otx(root: str, timeout: float = 20.0, deadline: float | None = None) -> set[str]:
     key = _key("otx")
     names: list[str] = []
-    page = 1
-    while page <= 5:
+    for page in range(1, 4):  # the free tier answers a few pages per minute
         url = (
             f"https://otx.alienvault.com/api/v1/indicators/domain/{urllib.parse.quote(root)}/passive_dns"
             f"?page={page}"
         )
-        data = _fetch_json(url, timeout, deadline, {"X-OTX-API-KEY": key})
+        try:
+            data = _fetch_json(url, timeout, deadline, {"X-OTX-API-KEY": key})
+        except sf.SourceError:
+            if names:
+                break
+            raise
         for row in data.get("passive_dns") or []:
             if isinstance(row, dict):
                 names.append(str(row.get("hostname") or ""))
         if not data.get("has_next"):
             break
-        page += 1
     return sf._clean_names(names, root)
 
 
@@ -114,8 +117,13 @@ def query_virustotal(root: str, timeout: float = 20.0, deadline: float | None = 
     key = _key("virustotal")
     url = f"https://www.virustotal.com/api/v3/domains/{urllib.parse.quote(root)}/subdomains?limit=40"
     names: list[str] = []
-    for _ in range(5):
-        data = _fetch_json(url, timeout, deadline, {"x-apikey": key})
+    for _ in range(2):  # 40 per page; the free tier allows four requests per minute
+        try:
+            data = _fetch_json(url, timeout, deadline, {"x-apikey": key})
+        except sf.SourceError:
+            if names:
+                break
+            raise
         for item in data.get("data") or []:
             if isinstance(item, dict):
                 names.append(str(item.get("id") or ""))
