@@ -14,7 +14,7 @@ web UI, CSV/JSON/TXT export and a SQLite index that grows as you scan.
 
 one request, every known subdomain for a root domain, with provenance.
 
-![SubAtlas results view](docs/screenshot.png)
+![SubAtlas — every subdomain, charted](docs/home.png)
 
 ---
 
@@ -33,6 +33,8 @@ one request, every known subdomain for a root domain, with provenance.
 
 Four enrichment layers, per-host provenance, honest "unresolved" status instead of
 silently dropping dead names.
+
+![SubAtlas results view](docs/screenshot.png)
 
 ---
 

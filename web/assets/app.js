@@ -410,10 +410,12 @@
       $("#r-stats").after(note);
     }
     if (failed.length) {
+      const shown = failed.slice(0, 3).map(([key, value]) => `${key} (${String(value).slice(0, 42)})`);
+      const extra = failed.length - shown.length;
       note.hidden = false;
-      note.textContent = `${failed.length} source${failed.length > 1 ? "s" : ""} unavailable this run: ${failed
-        .map(([key, value]) => `${key} (${String(value).slice(0, 60)})`)
-        .join(", ")}`;
+      note.textContent =
+        `${failed.length} source${failed.length > 1 ? "s" : ""} unavailable this run: ` +
+        shown.join(", ") + (extra > 0 ? ` +${extra} more` : "");
     } else {
       note.hidden = true;
     }
@@ -509,7 +511,11 @@
     const apexRows = [];
     if (apex.mx && apex.mx.length) apexRows.push(["MX", apex.mx.join(", ")]);
     if (apex.ns && apex.ns.length) apexRows.push(["NS", apex.ns.join(", ")]);
-    if (apex.txt && apex.txt.length) apexRows.push(["TXT", apex.txt.join(" · ")]);
+    if (apex.txt && apex.txt.length) {
+      const shown = apex.txt.slice(0, 5);
+      const extra = apex.txt.length - shown.length;
+      apexRows.push(["TXT", shown.join(" · ") + (extra > 0 ? ` · +${extra} more` : "")]);
+    }
 
     $("#d-body").innerHTML = `
       <div class="d-section">
