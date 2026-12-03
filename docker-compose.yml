@@ -20,6 +20,10 @@ services:
       CHAOS_API_KEY: "${CHAOS_API_KEY:-}"
       VT_API_KEY: "${VT_API_KEY:-}"
       SHODAN_API_KEY: "${SHODAN_API_KEY:-}"
+      FULLHUNT_API_KEY: "${FULLHUNT_API_KEY:-}"
+      BINARYEDGE_API_KEY: "${BINARYEDGE_API_KEY:-}"
+      LEAKIX_API_KEY: "${LEAKIX_API_KEY:-}"
+      NETLAS_API_KEY: "${NETLAS_API_KEY:-}"
 
 volumes:
   subatlas-data:

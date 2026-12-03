@@ -108,3 +108,55 @@ def test_default_sources_follow_configured_keys(monkeypatch):
     assert catalog["chaos"]["keyed"] is True
     assert catalog["otx"]["active"] is False
     assert catalog["crawl"]["keyed"] is False
+
+
+def test_ctlogs_paginates_and_reads_matches(monkeypatch):
+    pages = {
+        "": {"rows": [{"match": "a.example.com", "matches": ["a.example.com", "b.example.com"]}],
+             "has_next": True, "next_cursor": "c1"},
+        "c1": {"rows": [{"match": "c.example.com", "matches": ["c.example.com"]}], "has_next": False},
+    }
+
+    def fake_fetch(url, timeout, *, deadline=None, headers=None, data=None):
+        cursor = "c1" if "cursor=c1" in url else ""
+        return _body(pages[cursor])
+
+    monkeypatch.setattr(xs.sf, "_fetch", fake_fetch)
+    assert xs.query_ctlogs("example.com") == {"a.example.com", "b.example.com", "c.example.com"}
+
+
+def test_dnsrift_reads_subdomains(monkeypatch):
+    payload = {"target_domain": "example.com", "count": 2, "subdomains": ["www.example.com", "api.example.com"]}
+    monkeypatch.setattr(xs.sf, "_fetch", lambda *args, **kwargs: _body(payload))
+    assert xs.query_dnsrift("example.com") == {"www.example.com", "api.example.com"}
+
+
+def test_fullhunt_reads_hosts(monkeypatch):
+    monkeypatch.setenv("FULLHUNT_API_KEY", "test-key")
+
+    def fake_fetch(url, timeout, *, deadline=None, headers=None, data=None):
+        assert headers["X-API-KEY"] == "test-key"
+        return _body({"hosts": ["www.example.com", "dev.example.com"], "success": True})
+
+    monkeypatch.setattr(xs.sf, "_fetch", fake_fetch)
+    assert xs.query_fullhunt("example.com") == {"www.example.com", "dev.example.com"}
+
+
+def test_binaryedge_reads_events(monkeypatch):
+    monkeypatch.setenv("BINARYEDGE_API_KEY", "test-key")
+    monkeypatch.setattr(xs.sf, "_fetch", lambda *args, **kwargs: _body({"events": ["a.example.com"]}))
+    assert xs.query_binaryedge("example.com") == {"a.example.com"}
+
+
+def test_leakix_reads_array_and_labels(monkeypatch):
+    monkeypatch.setenv("LEAKIX_API_KEY", "test-key")
+    payload = [{"subdomain": "a.example.com"}, {"subdomain": "b"}, {"host": "c.example.com"}]
+    monkeypatch.setattr(xs.sf, "_fetch", lambda *args, **kwargs: _body(payload))
+    assert xs.query_leakix("example.com") == {"a.example.com", "b.example.com", "c.example.com"}
+
+
+def test_netlas_reads_items(monkeypatch):
+    monkeypatch.setenv("NETLAS_API_KEY", "test-key")
+    payload = {"items": [{"data": {"domain": "a.example.com"}}, {"domain": "b.example.com"}]}
+    monkeypatch.setattr(xs.sf, "_fetch", lambda *args, **kwargs: _body(payload))
+    assert xs.query_netlas("example.com") == {"a.example.com", "b.example.com"}

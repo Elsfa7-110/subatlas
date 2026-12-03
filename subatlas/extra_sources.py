@@ -21,14 +21,24 @@ KEYED: dict[str, str] = {
     "chaos": "CHAOS_API_KEY",
     "virustotal": "VT_API_KEY",
     "shodan": "SHODAN_API_KEY",
+    "fullhunt": "FULLHUNT_API_KEY",
+    "binaryedge": "BINARYEDGE_API_KEY",
+    "leakix": "LEAKIX_API_KEY",
+    "netlas": "NETLAS_API_KEY",
 }
 
 EXTRA_SOURCE_INFO = {
     "crawl": sf.SourceInfo("Root page crawl", "In-scope hosts linked from the homepage"),
+    "ctlogs": sf.SourceInfo("CT Logs search", "Certificate Transparency search, crt.sh compatible"),
+    "dnsrift": sf.SourceInfo("DNSRift", "Passive DNS index, 3B+ records"),
     "otx": sf.SourceInfo("AlienVault OTX", "Passive DNS from OTX pulses", "OTX_API_KEY (free)"),
     "chaos": sf.SourceInfo("ProjectDiscovery Chaos", "Curated public bug-bounty dataset", "CHAOS_API_KEY (free)"),
     "virustotal": sf.SourceInfo("VirusTotal", "Passive DNS from VirusTotal", "VT_API_KEY (free tier)"),
     "shodan": sf.SourceInfo("Shodan DNS", "Shodan's domain DNS index", "SHODAN_API_KEY"),
+    "fullhunt": sf.SourceInfo("FullHunt", "Attack surface index", "FULLHUNT_API_KEY (free tier)"),
+    "binaryedge": sf.SourceInfo("BinaryEdge", "Internet scan data", "BINARYEDGE_API_KEY (free tier)"),
+    "leakix": sf.SourceInfo("LeakIX", "Exposed services and leak index", "LEAKIX_API_KEY (free)"),
+    "netlas": sf.SourceInfo("Netlas", "Internet-wide scan index", "NETLAS_API_KEY (free tier)"),
 }
 
 LINK_RE = re.compile(r"""(?:href|src)\s*=\s*["']([^"'#]+)["']""", re.I)
@@ -144,12 +154,105 @@ def query_shodan(root: str, timeout: float = 20.0, deadline: float | None = None
     return sf._clean_names(names, root)
 
 
+def query_dnsrift(root: str, timeout: float = 20.0, deadline: float | None = None) -> set[str]:
+    """DNSRift's passive DNS index — 3B+ records, free without a key."""
+    url = f"https://api.dnsrift.net/subdomain-lookup?domain={urllib.parse.quote(root)}"
+    data = _fetch_json(url, timeout, deadline)
+    names = [str(item) for item in data.get("subdomains") or []]
+    return sf._clean_names(names, root)
+
+
+def query_ctlogs(root: str, timeout: float = 20.0, deadline: float | None = None) -> set[str]:
+    """ctlogs.dev: a fast, keyless Certificate Transparency search (crt.sh API shape)."""
+    names: list[str] = []
+    cursor = ""
+    for _ in range(5):
+        params = {"q": f"%.{root}", "output": "json"}
+        if cursor:
+            params["cursor"] = cursor
+        url = "https://ctlogs.dev/search?" + urllib.parse.urlencode(params)
+        try:
+            data = _fetch_json(url, timeout, deadline)
+        except sf.SourceError:
+            if names:
+                break
+            raise
+        for row in data.get("rows") or []:
+            if not isinstance(row, dict):
+                continue
+            names.extend(str(item) for item in row.get("matches") or [])
+            if row.get("match"):
+                names.append(str(row["match"]))
+        cursor = str(data.get("next_cursor") or "")
+        if not data.get("has_next") or not cursor:
+            break
+    return sf._clean_names(names, root)
+
+
+def query_fullhunt(root: str, timeout: float = 20.0, deadline: float | None = None) -> set[str]:
+    key = _key("fullhunt")
+    url = f"https://fullhunt.io/api/v1/domain/{urllib.parse.quote(root)}/subdomains"
+    data = _fetch_json(url, timeout, deadline, {"X-API-KEY": key})
+    names = [str(item) for item in data.get("hosts") or data.get("subdomains") or []]
+    return sf._clean_names(names, root)
+
+
+def query_binaryedge(root: str, timeout: float = 20.0, deadline: float | None = None) -> set[str]:
+    key = _key("binaryedge")
+    url = f"https://api.binaryedge.io/v2/query/domains/subdomain/{urllib.parse.quote(root)}"
+    data = _fetch_json(url, timeout, deadline, {"X-Key": key})
+    names = [str(item) for item in data.get("events") or []]
+    return sf._clean_names(names, root)
+
+
+def query_leakix(root: str, timeout: float = 20.0, deadline: float | None = None) -> set[str]:
+    key = _key("leakix")
+    body = sf._fetch(
+        f"https://leakix.net/api/subdomains/{urllib.parse.quote(root)}",
+        timeout,
+        deadline=deadline,
+        headers={"api-key": key},
+    )
+    try:
+        data = json.loads(body.decode("utf-8", errors="replace"))
+    except json.JSONDecodeError as exc:
+        raise sf.SourceError("invalid JSON response") from exc
+    names: list[str] = []
+    if isinstance(data, list):
+        for row in data:
+            if isinstance(row, dict):
+                names.append(str(row.get("subdomain") or row.get("host") or row.get("name") or ""))
+            elif isinstance(row, str):
+                names.append(row)
+    elif isinstance(data, dict):
+        names = [str(item) for item in data.get("subdomains") or []]
+    return sf._clean_names([_fqdn(name, root) for name in names], root)
+
+
+def query_netlas(root: str, timeout: float = 20.0, deadline: float | None = None) -> set[str]:
+    key = _key("netlas")
+    params = urllib.parse.urlencode({"q": f"domain:{root}", "fields": "domain", "size": 200})
+    data = _fetch_json(f"https://app.netlas.io/api/domains/?{params}", timeout, deadline, {"X-API-Key": key})
+    names: list[str] = []
+    for item in data.get("items") or []:
+        if isinstance(item, dict):
+            record = item.get("data") if isinstance(item.get("data"), dict) else item
+            names.append(str(record.get("domain") or record.get("host") or ""))
+    return sf._clean_names(names, root)
+
+
 EXTRA_SOURCES = {
     "crawl": query_crawl,
+    "ctlogs": query_ctlogs,
+    "dnsrift": query_dnsrift,
     "otx": query_otx,
     "chaos": query_chaos,
     "virustotal": query_virustotal,
     "shodan": query_shodan,
+    "fullhunt": query_fullhunt,
+    "binaryedge": query_binaryedge,
+    "leakix": query_leakix,
+    "netlas": query_netlas,
 }
 
 
