@@ -19,9 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-The passive-source engine in subatlas/vendor/sefofinder_core.py is vendored from
-SefoFinder (https://github.com/Elsfa7-110/SefoFinder), MIT licensed,
-Copyright (c) 2026 Elsfa7-110. See subatlas/vendor/LICENSE.sefofinder.

@@ -278,4 +278,4 @@ upstream service have their own terms — read them before heavy use.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Third-party attribution in [NOTICE.md](NOTICE.md).
