@@ -24,6 +24,8 @@ services:
       BINARYEDGE_API_KEY: "${BINARYEDGE_API_KEY:-}"
       LEAKIX_API_KEY: "${LEAKIX_API_KEY:-}"
       NETLAS_API_KEY: "${NETLAS_API_KEY:-}"
+      C99_API_KEY: "${C99_API_KEY:-}"
+      HUNTERHOW_API_KEY: "${HUNTERHOW_API_KEY:-}"
 
 volumes:
   subatlas-data:

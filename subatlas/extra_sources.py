@@ -25,6 +25,8 @@ KEYED: dict[str, str] = {
     "binaryedge": "BINARYEDGE_API_KEY",
     "leakix": "LEAKIX_API_KEY",
     "netlas": "NETLAS_API_KEY",
+    "c99": "C99_API_KEY",
+    "hunterhow": "HUNTERHOW_API_KEY",
 }
 
 EXTRA_SOURCE_INFO = {
@@ -39,6 +41,9 @@ EXTRA_SOURCE_INFO = {
     "binaryedge": sf.SourceInfo("BinaryEdge", "Internet scan data", "BINARYEDGE_API_KEY (free tier)"),
     "leakix": sf.SourceInfo("LeakIX", "Exposed services and leak index", "LEAKIX_API_KEY (free)"),
     "netlas": sf.SourceInfo("Netlas", "Internet-wide scan index", "NETLAS_API_KEY (free tier)"),
+    "internetdb": sf.SourceInfo("Shodan InternetDB", "Hostnames observed on the apex IPs"),
+    "c99": sf.SourceInfo("C99 Subdomain Finder", "Aggregated passive DNS", "C99_API_KEY (free tier)"),
+    "hunterhow": sf.SourceInfo("Hunter.how", "Cyberspace search engine", "HUNTERHOW_API_KEY (free tier)"),
 }
 
 LINK_RE = re.compile(r"""(?:href|src)\s*=\s*["']([^"'#]+)["']""", re.I)
@@ -241,8 +246,76 @@ def query_netlas(root: str, timeout: float = 20.0, deadline: float | None = None
     return sf._clean_names(names, root)
 
 
+def _resolve_ips(host: str) -> list[str]:
+    """Resolve a hostname to its IPv4/IPv6 addresses, silently tolerating failures."""
+    import socket
+
+    try:
+        infos = socket.getaddrinfo(host, None, proto=socket.IPPROTO_TCP)
+    except OSError:
+        return []
+    seen: list[str] = []
+    for info in infos:
+        addr = info[4][0]
+        if addr not in seen:
+            seen.append(addr)
+    return seen
+
+
+def query_internetdb(root: str, timeout: float = 20.0, deadline: float | None = None) -> set[str]:
+    """Shodan's keyless InternetDB: hostnames Shodan has seen on the apex addresses."""
+    names: list[str] = []
+    ips: list[str] = []
+    for host in (root, f"www.{root}"):
+        for addr in _resolve_ips(host):
+            if addr not in ips:
+                ips.append(addr)
+    for addr in ips[:6]:
+        try:
+            data = _fetch_json(f"https://internetdb.shodan.io/{urllib.parse.quote(addr)}", timeout, deadline)
+        except sf.SourceError:
+            continue
+        names.extend(str(item) for item in data.get("hostnames") or [])
+    return sf._clean_names(names, root)
+
+
+def query_c99(root: str, timeout: float = 20.0, deadline: float | None = None) -> set[str]:
+    key = _key("c99")
+    params = urllib.parse.urlencode({"key": key, "domain": root, "json": ""})
+    body = sf._fetch(f"https://api.c99.nl/subdomainfinder?{params}", timeout, deadline=deadline).decode(
+        "utf-8", errors="replace"
+    )
+    try:
+        data = json.loads(body)
+    except json.JSONDecodeError as exc:
+        raise sf.SourceError(body.strip()[:120] or "invalid JSON response") from exc
+    if isinstance(data, dict) and data.get("success") is False:
+        raise sf.SourceError(str(data.get("error") or "request rejected")[:120])
+    rows = data.get("subdomains") if isinstance(data, dict) else data
+    names = [str(item) for item in rows or [] if str(item).lower() not in {"success", "true"}]
+    return sf._clean_names([_fqdn(name, root) for name in names], root)
+
+
+def query_hunterhow(root: str, timeout: float = 20.0, deadline: float | None = None) -> set[str]:
+    key = _key("hunterhow")
+    params = urllib.parse.urlencode({"api_key": key, "query": f"domain:{root}", "page": 1, "page_size": 100})
+    data = _fetch_json(f"https://api.hunter.how/search?{params}", timeout, deadline)
+    if isinstance(data, dict) and data.get("code") not in (None, 200, 0):
+        raise sf.SourceError(str(data.get("message") or "request rejected")[:120])
+    names: list[str] = []
+    payload = data.get("data") if isinstance(data, dict) else data
+    rows = payload.get("list") if isinstance(payload, dict) else payload
+    for row in rows or []:
+        if isinstance(row, dict):
+            names.append(str(row.get("domain") or row.get("host") or ""))
+        elif isinstance(row, str):
+            names.append(row)
+    return sf._clean_names([_fqdn(name, root) for name in names if name], root)
+
+
 EXTRA_SOURCES = {
     "crawl": query_crawl,
+    "internetdb": query_internetdb,
     "ctlogs": query_ctlogs,
     "dnsrift": query_dnsrift,
     "otx": query_otx,
@@ -253,6 +326,8 @@ EXTRA_SOURCES = {
     "binaryedge": query_binaryedge,
     "leakix": query_leakix,
     "netlas": query_netlas,
+    "c99": query_c99,
+    "hunterhow": query_hunterhow,
 }
 
 

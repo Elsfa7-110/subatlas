@@ -6,11 +6,11 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-3ff0a5.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-58d5ff.svg)](https://www.python.org/)
 
-SubAtlas queries every keyless public passive source it knows — eighteen of them —
+SubAtlas queries every keyless public passive source it knows — nineteen of them —
 in parallel, merges and deduplicates the results, then enriches every host with
-live DNS, HTTP and TLS data. Add a free API key and eight more sources (Chaos, OTX,
-VirusTotal, Shodan, FullHunt, BinaryEdge, LeakIX, Netlas) join the scan
-automatically. It ships with a JSON API, a dark
+live DNS, HTTP and TLS data. Add a free API key and ten more sources (Chaos, OTX,
+VirusTotal, Shodan, FullHunt, BinaryEdge, LeakIX, Netlas, C99, Hunter.how) join the
+scan automatically. It ships with a JSON API, a dark
 web UI, CSV/JSON/TXT export and a SQLite index that grows as you scan.
 
 one request, every known subdomain for a root domain, with provenance.
@@ -23,7 +23,7 @@ one request, every known subdomain for a root domain, with provenance.
 
 | Signal | Source |
 | --- | --- |
-| Hostnames + which of 18+ sources reported each one | CT logs, passive DNS, urlscan, Wayback, Common Crawl, RapidDNS, Anubis… |
+| Hostnames + which of 19+ sources reported each one | CT logs, passive DNS, urlscan, Wayback, Common Crawl, RapidDNS, Anubis… |
 | `A`, `AAAA`, `CNAME` records | live DNS resolution |
 | HTTP status, final URL after redirects, page title | live HTTPS/HTTP probe |
 | `Server` header, detected stack (WordPress, Next.js, Rails, Shopify…) | response headers + markup |
@@ -57,7 +57,7 @@ Or with Docker:
 docker compose up --build      # http://127.0.0.1:8000
 ```
 
-No account and no key needed: the eighteen keyless sources are queried by default.
+No account and no key needed: the nineteen keyless sources are queried by default.
 Eight more activate automatically when their free-tier key is present:
 
 | Variable | Source | Free tier |
@@ -70,10 +70,12 @@ Eight more activate automatically when their free-tier key is present:
 | `BINARYEDGE_API_KEY` | BinaryEdge internet scans | 250 requests/month |
 | `LEAKIX_API_KEY` | LeakIX exposure index | free tier |
 | `NETLAS_API_KEY` | Netlas internet scans | 50 requests/day |
+| `C99_API_KEY` | C99 subdomain finder | 100 requests/day |
+| `HUNTERHOW_API_KEY` | Hunter.how search | 50 requests/month |
 
 ```bash
 export CHAOS_API_KEY=... VT_API_KEY=...
-subatlas scan tesla.com        # 26 sources this time
+subatlas scan tesla.com        # 29 sources this time
 ```
 
 `CERTSPOTTER_API_KEY` is also optional and only raises that source's rate limit.
@@ -163,13 +165,13 @@ raised with a key from `subatlas keys create`, sent as `X-API-Key`.
 ## How it works
 
 ```
-                    ┌──────────── 18 passive sources, queried in parallel ────────────┐
+                    ┌──────────── 19 passive sources, queried in parallel ────────────┐
   root domain ──────▶ crt.sh · CT Logs · HackerTarget · Cert Spotter · urlscan ·      │
                     │ Wayback · Arquivo.pt · RapidDNS · Mnemonic · Common Crawl ·      │
                     │ subdomain.center · Anubis · DNSDumpster · Hudson Rock · crt.name│
-                    │ · scanmalware · DNSRift · root-page crawl                      │
+                    │ · scanmalware · DNSRift · InternetDB · root-page crawl           │
                     │ + optional: OTX · Chaos · VirusTotal · Shodan · FullHunt ·      │
-                    │   BinaryEdge · LeakIX · Netlas                                  │
+                    │   BinaryEdge · LeakIX · Netlas · C99 · Hunter.how               │
                     └───────────────────────────────┬────────────────────────────────┘
                                                     │ dedupe, scope-filter, merge provenance
                                                     ▼
@@ -299,9 +301,9 @@ upstream service have their own terms — read them before heavy use.
 - Passive-source engine vendored from [SefoFinder](https://github.com/Elsfa7-110/SefoFinder) (MIT).
 - Data from Certificate Transparency, urlscan.io, the Internet Archive, Common Crawl,
   RapidDNS, Mnemonic, AnubisDB, HackerTarget, Cert Spotter, DNSDumpster, Hudson Rock,
-  Arquivo.pt, subdomain.center, crt.name, scanmalware.com, ctlogs.dev and DNSRift,
-  plus optional AlienVault OTX, ProjectDiscovery Chaos, VirusTotal, Shodan,
-  FullHunt, BinaryEdge, LeakIX and Netlas.
+  Arquivo.pt, subdomain.center, crt.name, scanmalware.com, ctlogs.dev, DNSRift and
+  Shodan InternetDB, plus optional AlienVault OTX, ProjectDiscovery Chaos,
+  VirusTotal, Shodan, FullHunt, BinaryEdge, LeakIX, Netlas, C99 and Hunter.how.
 - Built by [Ahmed Salah Abdalhfaz (Elsfa7-110)](https://github.com/Elsfa7-110).
 
 ## License

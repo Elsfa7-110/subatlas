@@ -160,3 +160,40 @@ def test_netlas_reads_items(monkeypatch):
     payload = {"items": [{"data": {"domain": "a.example.com"}}, {"domain": "b.example.com"}]}
     monkeypatch.setattr(xs.sf, "_fetch", lambda *args, **kwargs: _body(payload))
     assert xs.query_netlas("example.com") == {"a.example.com", "b.example.com"}
+
+
+def test_internetdb_collects_hostnames_across_apex_ips(monkeypatch):
+    monkeypatch.setattr(xs, "_resolve_ips", lambda host: ["192.0.2.1"] if host == "example.com" else ["192.0.2.2"])
+
+    def fake_fetch(url, timeout, *, deadline=None, headers=None, data=None):
+        if url.endswith("192.0.2.1"):
+            return _body({"hostnames": ["a.example.com", "other.org"]})
+        return _body({"hostnames": ["b.example.com"]})
+
+    monkeypatch.setattr(xs.sf, "_fetch", fake_fetch)
+    assert xs.query_internetdb("example.com") == {"a.example.com", "b.example.com"}
+
+
+def test_c99_reads_subdomains(monkeypatch):
+    monkeypatch.setenv("C99_API_KEY", "test-key")
+    payload = {"success": True, "subdomains": ["a.example.com", "b"]}
+    monkeypatch.setattr(xs.sf, "_fetch", lambda *args, **kwargs: _body(payload))
+    assert xs.query_c99("example.com") == {"a.example.com", "b.example.com"}
+
+
+def test_c99_rejects_error_payload(monkeypatch):
+    monkeypatch.setenv("C99_API_KEY", "test-key")
+    monkeypatch.setattr(xs.sf, "_fetch", lambda *args, **kwargs: b"API key does not exist.")
+    try:
+        xs.query_c99("example.com")
+    except xs.sf.SourceError as exc:
+        assert "API key" in str(exc)
+    else:
+        raise AssertionError("expected SourceError")
+
+
+def test_hunterhow_reads_data_list(monkeypatch):
+    monkeypatch.setenv("HUNTERHOW_API_KEY", "test-key")
+    payload = {"code": 200, "data": {"list": [{"domain": "a.example.com"}, {"domain": "b.example.com"}], "total": 2}}
+    monkeypatch.setattr(xs.sf, "_fetch", lambda *args, **kwargs: _body(payload))
+    assert xs.query_hunterhow("example.com") == {"a.example.com", "b.example.com"}
